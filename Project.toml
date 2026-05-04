@@ -1,7 +1,17 @@
 name = "CornerDetection"
 uuid = "e5d4dd27-6de3-4296-9902-3e2f63024198"
-authors = ["NAKAJIMA", "Yukihiro <yukihiro.618.soa@gmail.com> and contributors"]
 version = "0.0.1"
+authors = ["NAKAJIMA", "Yukihiro <yukihiro.618.soa@gmail.com> and contributors"]
+
+[deps]
+ColorTypes = "3da002f7-5984-5a60-b8a6-cbb66c0b333f"
+Colors = "5ae59095-9a9b-59fe-a467-6f913c188581"
+ImageCore = "a09fc81d-aa75-5fe9-8630-4744c3626534"
+ImageFiltering = "6a3955dd-da59-5b1f-98d4-e7296123deb5"
 
 [compat]
+ColorTypes = "0.12.1"
+Colors = "0.13.1"
+ImageCore = "0.10.5"
+ImageFiltering = "0.7.12"
 julia = "1.12"

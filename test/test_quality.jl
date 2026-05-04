@@ -8,7 +8,7 @@ using JET
         Aqua.test_all(CornerDetection; ambiguities = false)
     end
     @testset "Code linting (JET.jl)" begin
-        JET.test_package(CornerDetection; target_modules = true)
+        JET.test_package(CornerDetection; target_modules = (CornerDetection,))
     end
     # Write your tests here.
 end

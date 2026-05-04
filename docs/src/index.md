@@ -4,11 +4,57 @@ CurrentModule = CornerDetection
 
 # CornerDetection
 
-Documentation for [CornerDetection](https://github.com/N-Yukihiro/CornerDetection.jl).
+CornerDetection.jl is a Pure Julia port of the R package
+`image.CornerDetectionHarris`, which implements the Harris corner detector
+described by Sánchez, Monzón, and Salgado (2018).
 
-```@index
+## Public API
+
+```@docs
+Corner
+harris_corners
+harris_response_map
 ```
 
-```@autodocs
-Modules = [CornerDetection]
+`harris_corners(image)` returns `Vector{Corner{Float64}}`. Public corner
+coordinates use Julia array coordinates: `row` and `col` are 1-based, and
+`strength` is the selected response value.
+
+The default path follows the effective defaults of the R package
+`image.CornerDetectionHarris`: `gaussian = :precise` and `precision = :none`.
+Subpixel quadratic refinement is available by explicitly passing
+`precision = :quadratic`.
+
+`harris_response_map(image)` returns the intermediate maps used by the
+detector, including the final `response` matrix.
+
+## Example
+
+```jldoctest
+julia> using CornerDetection
+
+julia> image = zeros(16, 16);
+
+julia> image[5:12, 5:12] .= 255;
+
+julia> corners = harris_corners(image);
+
+julia> corners isa Vector{Corner{Float64}}
+true
+```
+
+## Port And Citation
+
+The port was checked for compatibility against the upstream R package during
+development. The `gaussian = :precise` mode is a Pure Julia implementation
+matched to the effective `STD_GAUSSIAN` behaviour used by
+`image.CornerDetectionHarris`. R, Rcpp, and the original C/C++ implementation
+are not runtime dependencies of this package. CornerDetection.jl is distributed
+under the BSD-2-Clause License.
+
+See the package `NOTICE` file for attribution details and `CITATION.bib` for
+BibTeX entries for CornerDetection.jl, the IPOL Harris corner detector paper,
+and the R package that this is ported from.
+
+```@index
 ```

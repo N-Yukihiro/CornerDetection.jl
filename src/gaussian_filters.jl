@@ -15,6 +15,8 @@ function gaussian_filter(image::AbstractMatrix, sigma::Real, method::Symbol)
         end
     end
 
+    # R-compatible precise mode follows image.CornerDetectionHarris'
+    # effective STD_GAUSSIAN path without linking to the R/C++ runtime.
     return _r_discrete_gaussian_filter(image, sigma)
 end
 

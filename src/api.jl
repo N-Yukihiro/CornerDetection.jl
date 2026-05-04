@@ -1,7 +1,36 @@
 """
     harris_corners(image; kwargs...) -> Vector{Corner{Float64}}
 
-Detect Harris-family corners in a grayscale numeric matrix.
+Detect Harris-family corners in a greyscale numeric matrix.
+
+`image` may be an `AbstractMatrix{<:Real}`. Colour image arrays are accepted by
+a convenience method and converted to greyscale intensities on a 0-255 scale.
+
+The returned `Corner` values use Julia image coordinates: `row` and `col` are
+1-based, and `strength` is the selected response value.
+
+Defaults prioritise compatibility with the effective behaviour of the ported R
+package `image.CornerDetectionHarris`: `gaussian = :precise` and
+`precision = :none`.
+
+Keyword arguments:
+
+- `k = 0.06`: Harris response coefficient.
+- `sigma_d = 1.0`: Gaussian scale before gradient computation.
+- `sigma_i = 2.5`: Gaussian integration scale for the autocorrelation matrix.
+- `threshold = 130`: minimum response for candidate corners.
+- `gaussian = :precise`: one of `:precise`, `:fast`, or `:none`.
+- `gradient = :central`: `:central`, `:central_difference`, or `:sobel`.
+- `strategy = :all`: `:all`, `:sorted`, `:sort_all`, `:strongest`, `:n`,
+  `:distributed`, or `:distributed_n`.
+- `nselect = 1`: requested number of corners for selecting strategies.
+- `measure = :harris`: `:harris`, `:shi_tomasi`, or `:harmonic_mean`.
+- `nscales = 1`: current single-scale mode.
+- `precision = :none`: `:none` or `:quadratic`.
+- `cells = 10`: grid size for distributed selection.
+
+`nscales > 1` and `precision = :quartic` are not implemented yet and throw
+`ArgumentError`.
 """
 function harris_corners(
         image::AbstractMatrix{<:Real};
@@ -87,6 +116,14 @@ end
     harris_response_map(image; kwargs...)
 
 Return intermediate response maps used by `harris_corners`.
+
+The returned named tuple contains `smoothed_image`, `row_gradient`,
+`col_gradient`, `row_autocorrelation`, `cross_autocorrelation`,
+`col_autocorrelation`, and `response`.
+
+Supported keyword arguments are `k`, `sigma_d`, `sigma_i`, `gaussian`,
+`gradient`, `measure`, and `nscales`. Defaults match `harris_corners` where
+applicable. `nscales > 1` is not implemented yet and throws `ArgumentError`.
 """
 function harris_response_map(
         image::AbstractMatrix{<:Real};

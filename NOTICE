@@ -1,0 +1,65 @@
+CornerDetection.jl third-party notices
+======================================
+
+CornerDetection.jl is a Pure Julia port of the R package
+image.CornerDetectionHarris. The package itself is distributed under the
+BSD-2-Clause License.
+
+The `gaussian = :precise` implementation is matched to the effective
+`STD_GAUSSIAN` behaviour used by image.CornerDetectionHarris, which implements
+the Harris detector described in:
+
+    Sánchez, J., Monzón, N., & Salgado, A. (2018).
+    An Analysis and Implementation of the Harris Corner Detector.
+    Image Processing On Line, 8, 305-328.
+    https://doi.org/10.5201/ipol.2018.229
+
+image.CornerDetectionHarris is distributed under BSD_2_clause + file LICENSE.
+The upstream copyright notice is:
+
+    YEAR: 2018
+    COPYRIGHT HOLDER: Javier Sánchez Pérez, Pascal Getreuer, Jan Wijffels,
+    BNOSAC
+
+Its DESCRIPTION and LICENSE files identify the following copyright holders:
+
+    Javier Sánchez Pérez
+    Pascal Getreuer
+    Jan Wijffels
+    BNOSAC
+
+CornerDetection.jl does not call or link to R, Rcpp, or the original C/C++
+implementation at runtime.
+
+Third-party BSD-2-Clause licence text
+-------------------------------------
+
+The image.CornerDetectionHarris source distribution includes the following
+BSD-2-Clause notice in LICENSE.note:
+
+    Copyright (c) 2018, Jan Wijffels, BNOSAC
+    Copyright (c) 2018, Javier Sánchez Pérez
+    Copyright (c) 2012-2013, Pascal Getreuer
+    All rights reserved.
+
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions are met:
+
+    * Redistributions of source code must retain the above copyright notice,
+      this list of conditions and the following disclaimer.
+
+    * Redistributions in binary form must reproduce the above copyright notice,
+      this list of conditions and the following disclaimer in the documentation
+      and/or other materials provided with the distribution.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+    AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+    IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+    ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+    LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+    CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+    SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+    INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+    CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+    POSSIBILITY OF SUCH DAMAGE.

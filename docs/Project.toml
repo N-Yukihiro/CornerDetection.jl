@@ -1,3 +1,6 @@
 [deps]
 CornerDetection = "e5d4dd27-6de3-4296-9902-3e2f63024198"
 Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+
+[compat]
+Documenter = "1.17.0"

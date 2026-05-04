@@ -7,10 +7,13 @@ function refined_corner_locations(
     )
     precision == :none &&
         return Float64.(corner_rows), Float64.(corner_cols), Float64.(corner_strengths)
-    precision == :quadratic ||
-        throw(ArgumentError("precision must be normalized to :none or :quadratic"))
+    precision in (:quadratic, :quartic) ||
+        throw(ArgumentError("precision must be normalized to :none, :quadratic, or :quartic"))
 
-    return _quadratic_refined_corner_locations(response, corner_rows, corner_cols, corner_strengths)
+    if precision == :quadratic
+        return _quadratic_refined_corner_locations(response, corner_rows, corner_cols, corner_strengths)
+    end
+    return _quartic_refined_corner_locations(response, corner_rows, corner_cols, corner_strengths)
 end
 
 function _quadratic_refined_corner_locations(
@@ -68,4 +71,158 @@ function _quadratic_refined_corner_locations(
     end
 
     return refined_rows, refined_cols, refined_strengths
+end
+
+function _quartic_refined_corner_locations(
+        response::AbstractMatrix,
+        corner_rows::AbstractVector{<:Integer},
+        corner_cols::AbstractVector{<:Integer},
+        corner_strengths::AbstractVector,
+    )
+    row_count, col_count = size(response)
+    corner_count = length(corner_rows)
+    refined_rows = Vector{Float64}(undef, corner_count)
+    refined_cols = Vector{Float64}(undef, corner_count)
+    refined_strengths = Vector{Float64}(undef, corner_count)
+
+    @inbounds for index in 1:corner_count
+        row = corner_rows[index]
+        col = corner_cols[index]
+
+        if 1 < row < row_count && 1 < col < col_count
+            values = (
+                Float64(response[row - 1, col - 1]),
+                Float64(response[row - 1, col]),
+                Float64(response[row - 1, col + 1]),
+                Float64(response[row, col - 1]),
+                Float64(response[row, col]),
+                Float64(response[row, col + 1]),
+                Float64(response[row + 1, col - 1]),
+                Float64(response[row + 1, col]),
+                Float64(response[row + 1, col + 1]),
+            )
+            interpolation = _quartic_interpolation(values)
+
+            if interpolation !== nothing
+                col_offset, row_offset, strength = interpolation
+                refined_rows[index] = row + row_offset
+                refined_cols[index] = col + col_offset
+                refined_strengths[index] = strength
+                continue
+            end
+        end
+
+        refined_rows[index] = Float64(row)
+        refined_cols[index] = Float64(col)
+        refined_strengths[index] = Float64(corner_strengths[index])
+    end
+
+    return refined_rows, refined_cols, refined_strengths
+end
+
+function _quartic_interpolation(values::NTuple{9, Float64})
+    coefficients = _quartic_coefficients(values)
+    col_offset = 0.0
+    row_offset = 0.0
+
+    for iteration in 1:20
+        col_gradient, row_gradient =
+            _quartic_gradient(coefficients, col_offset, row_offset)
+        h_col_col, h_col_row, h_row_row =
+            _quartic_hessian(coefficients, col_offset, row_offset)
+
+        determinant = h_col_col * h_row_row - h_col_row * h_col_row
+        determinant * determinant < 1.0e-10 && return nothing
+
+        col_increment =
+            (col_gradient * h_row_row - row_gradient * h_col_row) / determinant
+        row_increment =
+            (row_gradient * h_col_col - col_gradient * h_col_row) / determinant
+
+        col_offset -= col_increment
+        row_offset -= row_increment
+
+        if col_gradient * col_gradient + row_gradient * row_gradient <= 1.0e-10 ||
+                iteration == 20
+            break
+        end
+    end
+
+    if !isfinite(col_offset) || !isfinite(row_offset) ||
+            col_offset < -1 || col_offset > 1 || row_offset < -1 || row_offset > 1
+        return nothing
+    end
+
+    strength = _quartic_value(coefficients, col_offset, row_offset)
+    isfinite(strength) || return nothing
+    return col_offset, row_offset, strength
+end
+
+function _quartic_coefficients(values::NTuple{9, Float64})
+    m0, m1, m2, m3, m4, m5, m6, m7, m8 = values
+    return (
+        m4 - 0.5 * (m1 + m3 + m5 + m7) + 0.25 * (m0 + m2 + m6 + m8),
+        0.5 * (m1 - m7) + 0.25 * (-m0 - m2 + m6 + m8),
+        0.5 * (m3 - m5) + 0.25 * (-m0 + m2 - m6 + m8),
+        0.5 * (m3 + m5) - m4,
+        0.5 * (m1 + m7) - m4,
+        0.25 * (m0 - m2 - m6 + m8),
+        0.5 * (m5 - m3),
+        0.5 * (m7 - m1),
+        m4,
+    )
+end
+
+function _quartic_value(coefficients::NTuple{9, Float64}, col_offset::Float64, row_offset::Float64)
+    a0, a1, a2, a3, a4, a5, a6, a7, a8 = coefficients
+    return (
+        a0 * col_offset * col_offset * row_offset * row_offset +
+        a1 * col_offset * col_offset * row_offset +
+        a2 * col_offset * row_offset * row_offset +
+        a3 * col_offset * col_offset +
+        a4 * row_offset * row_offset +
+        a5 * col_offset * row_offset +
+        a6 * col_offset +
+        a7 * row_offset +
+        a8
+    )
+end
+
+function _quartic_gradient(
+        coefficients::NTuple{9, Float64},
+        col_offset::Float64,
+        row_offset::Float64,
+    )
+    a0, a1, a2, a3, a4, a5, a6, a7, _ = coefficients
+    col_gradient =
+        2 * a0 * col_offset * row_offset * row_offset +
+        2 * a1 * col_offset * row_offset +
+        2 * a2 * row_offset * row_offset +
+        2 * a3 * col_offset +
+        a5 * row_offset +
+        a6
+    row_gradient =
+        2 * a0 * col_offset * col_offset * row_offset +
+        2 * a1 * col_offset * col_offset +
+        2 * a2 * col_offset * row_offset +
+        2 * a4 * row_offset +
+        a5 * col_offset +
+        a7
+    return col_gradient, row_gradient
+end
+
+function _quartic_hessian(
+        coefficients::NTuple{9, Float64},
+        col_offset::Float64,
+        row_offset::Float64,
+    )
+    a0, a1, a2, a3, a4, a5, _, _, _ = coefficients
+    h_col_col = 2 * a0 * row_offset * row_offset + 2 * a1 * row_offset + 2 * a3
+    h_col_row =
+        4 * a0 * col_offset * row_offset +
+        2 * a1 * col_offset +
+        2 * a2 * row_offset +
+        a5
+    h_row_row = 2 * a0 * col_offset * col_offset + 2 * a2 * col_offset + 2 * a4
+    return h_col_col, h_col_row, h_row_row
 end

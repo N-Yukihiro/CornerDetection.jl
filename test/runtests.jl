@@ -9,6 +9,7 @@ using Test
     include("test_nonmaximum_suppression.jl")
     include("test_corner_selection.jl")
     include("test_subpixel_refinement.jl")
+    include("test_scale_stability.jl")
     include("test_integration.jl")
     include("test_quality.jl")
 end

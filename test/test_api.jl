@@ -36,7 +36,8 @@
     @test_throws ArgumentError harris_corners(block_image; gradient = :unknown)
     @test_throws ArgumentError harris_corners(block_image; measure = :shitomasi)
     @test_throws ArgumentError harris_corners(block_image; strategy = :n_corners)
-    @test_throws ArgumentError harris_corners(block_image; precision = :quartic)
-    @test_throws ArgumentError harris_corners(block_image; nscales = 2)
+    @test harris_corners(block_image; precision = :quartic) isa Vector{Corner{Float64}}
+    @test harris_corners(block_image; nscales = 2) isa Vector{Corner{Float64}}
+    @test_throws ArgumentError harris_corners(block_image; nscales = 0)
     @test_throws ArgumentError harris_corners(block_image; sigma_d = -1.0)
 end

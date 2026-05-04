@@ -1,0 +1,7 @@
+name = "CornerDetection"
+uuid = "e5d4dd27-6de3-4296-9902-3e2f63024198"
+authors = ["NAKAJIMA", "Yukihiro <yukihiro.618.soa@gmail.com> and contributors"]
+version = "0.0.1"
+
+[compat]
+julia = "1.12"

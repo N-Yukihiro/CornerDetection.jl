@@ -1,3 +1,7 @@
+const _QUARTIC_SINGULAR_DETERMINANT_TOLERANCE2 = 1.0e-10
+const _QUARTIC_GRADIENT_CONVERGENCE_TOLERANCE2 = 1.0e-10
+const _QUARTIC_MAX_NEWTON_ITERATIONS = 20
+
 function refined_corner_locations(
         response::AbstractMatrix,
         corner_rows::AbstractVector{<:Integer},
@@ -125,14 +129,15 @@ function _quartic_interpolation(values::NTuple{9, Float64})
     col_offset = 0.0
     row_offset = 0.0
 
-    for iteration in 1:20
+    for _ in 1:_QUARTIC_MAX_NEWTON_ITERATIONS
         col_gradient, row_gradient =
             _quartic_gradient(coefficients, col_offset, row_offset)
         h_col_col, h_col_row, h_row_row =
             _quartic_hessian(coefficients, col_offset, row_offset)
 
         determinant = h_col_col * h_row_row - h_col_row * h_col_row
-        determinant * determinant < 1.0e-10 && return nothing
+        determinant * determinant < _QUARTIC_SINGULAR_DETERMINANT_TOLERANCE2 &&
+            return nothing
 
         col_increment =
             (col_gradient * h_row_row - row_gradient * h_col_row) / determinant
@@ -142,8 +147,8 @@ function _quartic_interpolation(values::NTuple{9, Float64})
         col_offset -= col_increment
         row_offset -= row_increment
 
-        if col_gradient * col_gradient + row_gradient * row_gradient <= 1.0e-10 ||
-                iteration == 20
+        if col_gradient * col_gradient + row_gradient * row_gradient <=
+                _QUARTIC_GRADIENT_CONVERGENCE_TOLERANCE2
             break
         end
     end

@@ -5,9 +5,10 @@ function refined_corner_locations(
         corner_strengths::AbstractVector;
         precision::Symbol,
     )
-    normalized_precision = _normalize_precision_method(precision)
-    normalized_precision == :none &&
+    precision == :none &&
         return Float64.(corner_rows), Float64.(corner_cols), Float64.(corner_strengths)
+    precision == :quadratic ||
+        throw(ArgumentError("precision must be normalized to :none or :quadratic"))
 
     return _quadratic_refined_corner_locations(response, corner_rows, corner_cols, corner_strengths)
 end
@@ -68,4 +69,3 @@ function _quadratic_refined_corner_locations(
 
     return refined_rows, refined_cols, refined_strengths
 end
-

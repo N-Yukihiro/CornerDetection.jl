@@ -20,6 +20,9 @@ Keyword arguments:
 - `sigma_i = 2.5`: Gaussian integration scale for the autocorrelation matrix.
 - `threshold = 130`: minimum response for candidate corners.
 - `gaussian = :precise`: one of `:precise`, `:fast`, or `:none`.
+  `:none` disables derivative image smoothing; for R compatibility,
+  autocorrelation smoothing still uses `:fast` when `sigma_i > 0`. Set
+  `sigma_i = 0` to fully disable Gaussian smoothing.
 - `gradient = :central`: `:central`, `:central_difference`, or `:sobel`.
 - `strategy = :all`: `:all`, `:sorted`, `:sort_all`, `:strongest`, `:n`,
   `:distributed`, or `:distributed_n`.
@@ -123,7 +126,9 @@ The returned named tuple contains `smoothed_image`, `row_gradient`,
 
 Supported keyword arguments are `k`, `sigma_d`, `sigma_i`, `gaussian`,
 `gradient`, `measure`, and `nscales`. Defaults match `harris_corners` where
-applicable. `nscales > 1` is not implemented yet and throws `ArgumentError`.
+applicable. `gaussian = :none` follows the same autocorrelation smoothing
+semantics as `harris_corners`. `nscales > 1` is not implemented yet and throws
+`ArgumentError`.
 """
 function harris_response_map(
         image::AbstractMatrix{<:Real};

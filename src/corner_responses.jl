@@ -9,10 +9,11 @@ function autocorrelation_matrix(
     cross_autocorrelation = row_gradient .* col_gradient
     col_autocorrelation = col_gradient .* col_gradient
 
-    integration_gaussian = gaussian == :none ? :fast : gaussian
-    row_autocorrelation = gaussian_filter(row_autocorrelation, sigma, integration_gaussian)
-    cross_autocorrelation = gaussian_filter(cross_autocorrelation, sigma, integration_gaussian)
-    col_autocorrelation = gaussian_filter(col_autocorrelation, sigma, integration_gaussian)
+    # Upstream treats NO_GAUSSIAN as FAST_GAUSSIAN for autocorrelation smoothing.
+    integration_method = gaussian == :none ? :fast : gaussian
+    row_autocorrelation = gaussian_filter(row_autocorrelation, sigma, integration_method)
+    cross_autocorrelation = gaussian_filter(cross_autocorrelation, sigma, integration_method)
+    col_autocorrelation = gaussian_filter(col_autocorrelation, sigma, integration_method)
 
     return row_autocorrelation, cross_autocorrelation, col_autocorrelation
 end
@@ -67,4 +68,3 @@ function corner_response(
     end
     return harmonic_mean_response(row_autocorrelation, cross_autocorrelation, col_autocorrelation)
 end
-

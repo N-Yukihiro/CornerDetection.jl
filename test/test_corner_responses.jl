@@ -20,3 +20,33 @@
     @test_throws ArgumentError CornerDetection.harris_response(row_auto, cross_auto, ones(3, 3))
 end
 
+@testset "Autocorrelation smoothing" begin
+    row_gradient = reshape(collect(1.0:25.0), 5, 5)
+    col_gradient = reverse(row_gradient; dims = 2)
+
+    none_smoothed = CornerDetection.autocorrelation_matrix(
+        row_gradient,
+        col_gradient;
+        sigma = 1.0,
+        gaussian = :none,
+    )
+    fast_smoothed = CornerDetection.autocorrelation_matrix(
+        row_gradient,
+        col_gradient;
+        sigma = 1.0,
+        gaussian = :fast,
+    )
+    @test none_smoothed[1] ≈ fast_smoothed[1]
+    @test none_smoothed[2] ≈ fast_smoothed[2]
+    @test none_smoothed[3] ≈ fast_smoothed[3]
+
+    no_smoothing = CornerDetection.autocorrelation_matrix(
+        row_gradient,
+        col_gradient;
+        sigma = 0.0,
+        gaussian = :none,
+    )
+    @test no_smoothing[1] == row_gradient .* row_gradient
+    @test no_smoothing[2] == row_gradient .* col_gradient
+    @test no_smoothing[3] == col_gradient .* col_gradient
+end

@@ -45,6 +45,11 @@ Common keyword arguments include:
 `precision = :quartic` and `nscales > 1` are not implemented yet and throw
 `ArgumentError`.
 
+For compatibility with the ported R package, `gaussian = :none` disables
+Gaussian smoothing before gradient computation but still applies `:fast`
+autocorrelation smoothing when `sigma_i > 0`. Set `sigma_i = 0` to fully
+disable Gaussian smoothing.
+
 ## Attribution
 
 The `gaussian = :precise` mode is a Pure Julia implementation matched to the

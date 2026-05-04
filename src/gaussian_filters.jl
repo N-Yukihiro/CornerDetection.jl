@@ -6,18 +6,21 @@ function gaussian_filter(image::AbstractMatrix, sigma::Real, method::Symbol)
     method == :none && return copy(image)
 
     if method == :fast
-        try
-            kernel = KernelFactors.IIRGaussian((sigma, sigma))
-            return imfilter(image, kernel)
-        catch
-            kernel = Kernel.gaussian(sigma)
-            return imfilter(image, kernel, Pad(:replicate))
+        if minimum(size(image)) <= 3
+            return _fir_gaussian_filter(image, sigma)
         end
+        kernel = KernelFactors.IIRGaussian((sigma, sigma))
+        return imfilter(image, kernel, Pad(:replicate))
     end
 
     # R-compatible precise mode follows image.CornerDetectionHarris'
     # effective STD_GAUSSIAN path without linking to the R/C++ runtime.
     return _r_discrete_gaussian_filter(image, sigma)
+end
+
+function _fir_gaussian_filter(image::AbstractMatrix, sigma::Real)
+    kernel = Kernel.gaussian(sigma)
+    return imfilter(image, kernel, Pad(:replicate))
 end
 
 function _r_discrete_gaussian_filter(image::AbstractMatrix, sigma::Real)
@@ -63,6 +66,7 @@ function _r_discrete_gaussian_rows!(
 
         padded_right_start = col_count + support
         for offset in 0:(support - 1)
+            # Match upstream discrete_gaussian boundary extension exactly.
             padded[offset + 1] = image[row, support - offset + 1]
             padded[padded_right_start + offset + 1] = image[row, col_count - offset]
         end
@@ -96,6 +100,7 @@ function _r_discrete_gaussian_cols!(
 
         padded_bottom_start = row_count + support
         for offset in 0:(support - 1)
+            # Match upstream discrete_gaussian boundary extension exactly.
             padded[offset + 1] = image[support - offset + 1, col]
             padded[padded_bottom_start + offset + 1] = image[row_count - offset, col]
         end

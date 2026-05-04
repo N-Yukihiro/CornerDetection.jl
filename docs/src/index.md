@@ -25,6 +25,11 @@ The default path follows the effective defaults of the R package
 Subpixel quadratic refinement is available by explicitly passing
 `precision = :quadratic`.
 
+For compatibility with the ported R package, `gaussian = :none` disables
+Gaussian smoothing before gradient computation but still applies `:fast`
+autocorrelation smoothing when `sigma_i > 0`. Set `sigma_i = 0` to fully
+disable Gaussian smoothing.
+
 `harris_response_map(image)` returns the intermediate maps used by the
 detector, including the final `response` matrix.
 

@@ -45,7 +45,10 @@ Common keyword arguments include:
 - `nscales`: number of scales used for scale stability filtering
 
 When `nscales > 1`, the detector keeps only fine-scale corners that have a
-matching corner at coarser scales.
+matching corner at coarser scales. For compatibility with the ported R
+package, the recursive scale check stops and falls back to single-scale
+detection once either image dimension at the current scale is at most 64
+pixels.
 
 For compatibility with the ported R package, `gaussian = :none` disables
 Gaussian smoothing before gradient computation but still applies `:fast`

@@ -10,6 +10,22 @@ function _is_ordered_subset(subset, source)
     return true
 end
 
+function _brute_force_scale_stable_corners(fine_corners, coarse_corners, sigma_i)
+    stable_corners = Corner{Float64}[]
+    distance_threshold = Float64(sigma_i) * Float64(sigma_i)
+
+    for fine_corner in fine_corners
+        for coarse_corner in coarse_corners
+            if CornerDetection._scale_distance2(fine_corner, coarse_corner) <= distance_threshold
+                push!(stable_corners, fine_corner)
+                break
+            end
+        end
+    end
+
+    return stable_corners
+end
+
 @testset "Scale stability" begin
     image = reshape(collect(1:30), 5, 6)
     zoomed = CornerDetection._zoom_out_by_two(image)
@@ -26,6 +42,21 @@ end
         1.0,
     ) == [fine_corner]
     @test isempty(CornerDetection._scale_stable_corners([fine_corner], [distant_coarse_corner], 1.0))
+
+    fine_corners = [
+        Corner(5.0, 7.0, 1.0),
+        Corner(9.2, 4.8, 2.0),
+        Corner(20.0, 20.0, 3.0),
+        Corner(31.4, 9.6, 4.0),
+    ]
+    coarse_corners = [
+        Corner(100.0, 100.0, 1.0),
+        Corner(3.0, 4.0, 1.0),
+        Corner(4.9, 2.8, 1.0),
+        Corner(15.3, 4.6, 1.0),
+    ]
+    @test CornerDetection._scale_stable_corners(fine_corners, coarse_corners, 1.5) ==
+        _brute_force_scale_stable_corners(fine_corners, coarse_corners, 1.5)
 
     small_image = zeros(32, 32)
     small_image[9:24, 9:24] .= 255.0

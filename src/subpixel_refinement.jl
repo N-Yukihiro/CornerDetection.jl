@@ -147,7 +147,10 @@ function _quartic_interpolation(values::NTuple{9, Float64})
         col_offset -= col_increment
         row_offset -= row_increment
 
-        if col_gradient * col_gradient + row_gradient * row_gradient <=
+        updated_col_gradient, updated_row_gradient =
+            _quartic_gradient(coefficients, col_offset, row_offset)
+        if updated_col_gradient * updated_col_gradient +
+                updated_row_gradient * updated_row_gradient <=
                 _QUARTIC_GRADIENT_CONVERGENCE_TOLERANCE2
             break
         end

@@ -33,7 +33,9 @@ Keyword arguments:
 - `cells = 10`: grid size for distributed selection.
 
 `nscales > 1` recursively keeps only corners with matching detections at
-coarser scales.
+coarser scales. For compatibility with the ported R package, the recursive
+scale check stops and falls back to single-scale detection once either image
+dimension at the current scale is at most 64 pixels.
 """
 function harris_corners(
         image::AbstractMatrix{<:Real};

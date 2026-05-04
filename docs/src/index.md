@@ -26,7 +26,9 @@ Subpixel quadratic and quartic refinement are available by explicitly passing
 `precision = :quadratic` or `precision = :quartic`.
 
 Set `nscales > 1` to keep only fine-scale corners that have matching detections
-at coarser scales.
+at coarser scales. For compatibility with the ported R package, the recursive
+scale check stops and falls back to single-scale detection once either image
+dimension at the current scale is at most 64 pixels.
 
 For compatibility with the ported R package, `gaussian = :none` disables
 Gaussian smoothing before gradient computation but still applies `:fast`

@@ -28,12 +28,14 @@ Keyword arguments:
   `:distributed`, or `:distributed_n`.
 - `nselect = 1`: requested number of corners for selecting strategies.
 - `measure = :harris`: `:harris`, `:shi_tomasi`, or `:harmonic_mean`.
-- `nscales = 1`: current single-scale mode.
-- `precision = :none`: `:none` or `:quadratic`.
+- `nscales = 1`: number of scales used for scale stability filtering.
+- `precision = :none`: `:none`, `:quadratic`, or `:quartic`.
 - `cells = 10`: grid size for distributed selection.
 
-`nscales > 1` and `precision = :quartic` are not implemented yet and throw
-`ArgumentError`.
+`nscales > 1` recursively keeps only corners with matching detections at
+coarser scales. For compatibility with the ported R package, the recursive
+scale check stops and falls back to single-scale detection once either image
+dimension at the current scale is at most 64 pixels.
 """
 function harris_corners(
         image::AbstractMatrix{<:Real};
@@ -52,8 +54,7 @@ function harris_corners(
     )
     _require_nonnegative("sigma_d", sigma_d)
     _require_nonnegative("sigma_i", sigma_i)
-    nscales == 1 ||
-        throw(ArgumentError("nscales > 1 is not implemented yet"))
+    nscales >= 1 || throw(ArgumentError("nscales must be at least 1"))
 
     gaussian_method = _normalize_gaussian_method(gaussian)
     gradient_method = _normalize_gradient_method(gradient)
@@ -61,54 +62,21 @@ function harris_corners(
     selection_strategy = _normalize_selection_strategy(strategy)
     precision_method = _normalize_precision_method(precision)
 
-    image_float = _float_image(image)
-    row_count, col_count = size(image_float)
-    if row_count < 3 || col_count < 3
-        return Corner{Float64}[]
-    end
-
-    maps = _harris_response_maps(
-        image_float;
+    return _harris_corners_scale(
+        _float_image(image);
         k = k,
         sigma_d = sigma_d,
         sigma_i = sigma_i,
+        threshold = threshold,
         gaussian = gaussian_method,
         gradient = gradient_method,
-        measure = response_measure,
-    )
-
-    nonmax_radius = max(1, floor(Int, 2 * sigma_i + 0.5))
-    candidate_rows, candidate_cols, candidate_strengths = local_response_maxima(
-        maps.response;
-        threshold = threshold,
-        radius = nonmax_radius,
-    )
-    selected_rows, selected_cols, selected_strengths = selected_corners(
-        candidate_rows,
-        candidate_cols,
-        candidate_strengths;
         strategy = selection_strategy,
         nselect = nselect,
-        cells = cells,
-        image_size = size(image_float),
-    )
-    refined_rows, refined_cols, refined_strengths = refined_corner_locations(
-        maps.response,
-        selected_rows,
-        selected_cols,
-        selected_strengths;
+        measure = response_measure,
+        nscales = nscales,
         precision = precision_method,
+        cells = cells,
     )
-
-    corners = Vector{Corner{Float64}}(undef, length(refined_strengths))
-    @inbounds for index in eachindex(refined_strengths)
-        corners[index] = Corner(
-            refined_rows[index],
-            refined_cols[index],
-            refined_strengths[index],
-        )
-    end
-    return corners
 end
 
 function harris_corners(image::AbstractMatrix{<:Colorant}; kwargs...)
@@ -127,8 +95,8 @@ The returned named tuple contains `smoothed_image`, `row_gradient`,
 Supported keyword arguments are `k`, `sigma_d`, `sigma_i`, `gaussian`,
 `gradient`, `measure`, and `nscales`. Defaults match `harris_corners` where
 applicable. `gaussian = :none` follows the same autocorrelation smoothing
-semantics as `harris_corners`. `nscales > 1` is not implemented yet and throws
-`ArgumentError`.
+semantics as `harris_corners`. `nscales` is validated for consistency, but this
+debugging helper returns the current-scale maps only.
 """
 function harris_response_map(
         image::AbstractMatrix{<:Real};
@@ -142,8 +110,7 @@ function harris_response_map(
     )
     _require_nonnegative("sigma_d", sigma_d)
     _require_nonnegative("sigma_i", sigma_i)
-    nscales == 1 ||
-        throw(ArgumentError("nscales > 1 is not implemented yet"))
+    nscales >= 1 || throw(ArgumentError("nscales must be at least 1"))
 
     return _harris_response_maps(
         _float_image(image);

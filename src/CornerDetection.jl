@@ -10,6 +10,7 @@ include("corner_responses.jl")
 include("nonmaximum_suppression.jl")
 include("corner_selection.jl")
 include("subpixel_refinement.jl")
+include("scale_stability.jl")
 include("api.jl")
 
 end

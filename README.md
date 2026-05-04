@@ -22,10 +22,11 @@ coordinates use Julia array coordinates: `row` and `col` are 1-based, and
 
 The default path prioritises compatibility with the effective behaviour of the
 ported R package: `gaussian = :precise` and `precision = :none`. Subpixel
-quadratic refinement is available explicitly:
+quadratic and quartic refinement are available explicitly:
 
 ```julia
 corners = harris_corners(image; precision = :quadratic)
+corners = harris_corners(image; precision = :quartic)
 ```
 
 Use `harris_response_map(image)` to inspect intermediate response maps used by
@@ -40,10 +41,14 @@ Common keyword arguments include:
 - `measure`: `:harris`, `:shi_tomasi`, or `:harmonic_mean`
 - `strategy`: `:all`, `:sorted` / `:sort_all`, `:strongest` / `:n`, or
   `:distributed` / `:distributed_n`
-- `precision`: `:none` or `:quadratic`
+- `precision`: `:none`, `:quadratic`, or `:quartic`
+- `nscales`: number of scales used for scale stability filtering
 
-`precision = :quartic` and `nscales > 1` are not implemented yet and throw
-`ArgumentError`.
+When `nscales > 1`, the detector keeps only fine-scale corners that have a
+matching corner at coarser scales. For compatibility with the ported R
+package, the recursive scale check stops and falls back to single-scale
+detection once either image dimension at the current scale is at most 64
+pixels.
 
 For compatibility with the ported R package, `gaussian = :none` disables
 Gaussian smoothing before gradient computation but still applies `:fast`

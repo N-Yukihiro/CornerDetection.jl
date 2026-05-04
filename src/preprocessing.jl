@@ -49,8 +49,6 @@ function _normalize_selection_strategy(strategy::Symbol)
 end
 
 function _normalize_precision_method(method::Symbol)
-    method in (:none, :quadratic) && return method
-    method == :quartic &&
-        throw(ArgumentError("precision = :quartic is not implemented yet"))
+    method in (:none, :quadratic, :quartic) && return method
     throw(ArgumentError("unsupported precision method: $(method)"))
 end

@@ -119,6 +119,7 @@ struct HarrisWorkspace
     candidate_strengths::Vector{Float64}
     selected_indices::Vector{Int}
     distributed_buckets::Vector{Vector{Int}}
+    distributed_bucket_positions::Vector{Int}
     stable_corners::Vector{Corner{Float64}}
     scale_bucket_indices::Vector{Vector{Int}}
     scale_bucket_keys::Vector{Tuple{Int, Int}}
@@ -159,6 +160,7 @@ function HarrisWorkspace(
         Float64[],
         Int[],
         Vector{Int}[],
+        Int[],
         Corner{Float64}[],
         Vector{Int}[],
         Tuple{Int, Int}[],

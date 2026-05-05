@@ -256,13 +256,14 @@ function _selected_refined_corners!(
     selected_corner_indices!(
         workspace.selected_indices,
         workspace.distributed_buckets,
+        workspace.distributed_bucket_positions,
         candidate_rows,
         candidate_cols,
-        candidate_strengths;
-        strategy = parameters.strategy,
-        nselect = parameters.nselect,
-        cells = parameters.cells,
-        image_size = image_size,
+        candidate_strengths,
+        parameters.strategy,
+        parameters.nselect,
+        parameters.cells,
+        image_size,
     )
     @inbounds for source_index in workspace.selected_indices
         push!(

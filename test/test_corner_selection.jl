@@ -76,13 +76,19 @@
         image_size = (100, 100),
     )
     @test length(filled_strengths) == 20
-    @test filled_strengths == sort(distributed_fill_strengths; rev = true)[1:20]
+    expected_distributed_strengths = sort(
+        vcat(distributed_fill_strengths[1:2:end], distributed_fill_strengths[2:2:8]);
+        rev = true,
+    )
+    @test filled_strengths == expected_distributed_strengths
 
     selected_indices = Int[]
     buckets = Vector{Int}[]
+    bucket_positions = Int[]
     CornerDetection.selected_corner_indices!(
         selected_indices,
         buckets,
+        bucket_positions,
         distributed_fill_rows,
         distributed_fill_cols,
         distributed_fill_strengths;
@@ -92,8 +98,22 @@
         image_size = (100, 100),
     )
     @test length(selected_indices) == 20
-    @test distributed_fill_strengths[selected_indices] ==
-        sort(distributed_fill_strengths; rev = true)[1:20]
+    @test distributed_fill_strengths[selected_indices] == expected_distributed_strengths
+
+    clustered_rows = [fill(5, 8); [80]]
+    clustered_cols = [collect(5:12); [80]]
+    clustered_strengths = [100.0:-1.0:93.0; 1.0]
+    _, _, clustered_selected_strengths = CornerDetection.selected_corners(
+        clustered_rows,
+        clustered_cols,
+        clustered_strengths;
+        strategy = :distributed_n,
+        nselect = 5,
+        cells = 4,
+        image_size = (100, 100),
+    )
+    @test length(clustered_selected_strengths) == 5
+    @test clustered_selected_strengths == [100.0, 99.0, 98.0, 97.0, 1.0]
 
     @test_throws ArgumentError CornerDetection.selected_corners(
         rows,

@@ -51,6 +51,50 @@
     )
     @test length(distributed_rows) == 2
 
+    distributed_fill_rows = Int[]
+    distributed_fill_cols = Int[]
+    distributed_fill_strengths = Float64[]
+    strength = 100.0
+    for row in (5, 30, 55, 80), col in (5, 30, 55, 80)
+        push!(distributed_fill_rows, row)
+        push!(distributed_fill_cols, col)
+        push!(distributed_fill_strengths, strength)
+        strength -= 1
+        push!(distributed_fill_rows, row + 1)
+        push!(distributed_fill_cols, col + 1)
+        push!(distributed_fill_strengths, strength)
+        strength -= 1
+    end
+
+    _, _, filled_strengths = CornerDetection.selected_corners(
+        distributed_fill_rows,
+        distributed_fill_cols,
+        distributed_fill_strengths;
+        strategy = :distributed_n,
+        nselect = 20,
+        cells = 4,
+        image_size = (100, 100),
+    )
+    @test length(filled_strengths) == 20
+    @test filled_strengths == sort(distributed_fill_strengths; rev = true)[1:20]
+
+    selected_indices = Int[]
+    buckets = Vector{Int}[]
+    CornerDetection.selected_corner_indices!(
+        selected_indices,
+        buckets,
+        distributed_fill_rows,
+        distributed_fill_cols,
+        distributed_fill_strengths;
+        strategy = :distributed_n,
+        nselect = 20,
+        cells = 4,
+        image_size = (100, 100),
+    )
+    @test length(selected_indices) == 20
+    @test distributed_fill_strengths[selected_indices] ==
+        sort(distributed_fill_strengths; rev = true)[1:20]
+
     @test_throws ArgumentError CornerDetection.selected_corners(
         rows,
         cols,
@@ -61,4 +105,3 @@
         image_size = (8, 8),
     )
 end
-

@@ -51,29 +51,17 @@ function _distributed_corners(
     )
     isempty(candidate_rows) && return Int[], Int[], Float64[]
 
-    row_count, col_count = image_size
-    cell_cols = min(cells, col_count)
-    cell_rows = min(cells, row_count)
-    bucket_count = cell_rows * cell_cols
-    per_cell_count = max(1, nselect ÷ bucket_count)
-
-    cell_width = col_count / cell_cols
-    cell_height = row_count / cell_rows
-    buckets = [Int[] for _ in 1:bucket_count]
-
-    @inbounds for index in eachindex(candidate_rows)
-        bucket_col = min(cell_cols, floor(Int, (candidate_cols[index] - 1) / cell_width) + 1)
-        bucket_row = min(cell_rows, floor(Int, (candidate_rows[index] - 1) / cell_height) + 1)
-        bucket_index = (bucket_row - 1) * cell_cols + bucket_col
-        push!(buckets[bucket_index], index)
-    end
-
     selected_indices = Int[]
-    for bucket in buckets
-        isempty(bucket) && continue
-        sort!(bucket; by = index -> -candidate_strengths[index])
-        append!(selected_indices, @view bucket[1:min(per_cell_count, length(bucket))])
-    end
+    _distributed_corner_indices!(
+        selected_indices,
+        Vector{Int}[],
+        candidate_rows,
+        candidate_cols,
+        candidate_strengths;
+        nselect = nselect,
+        cells = cells,
+        image_size = image_size,
+    )
 
     return _take_sorted_corners(
         selected_indices,
@@ -134,7 +122,9 @@ function _distributed_corner_indices!(
         cells::Integer,
         image_size::Tuple{<:Integer, <:Integer},
     )
+    empty!(selected_indices)
     isempty(candidate_rows) && return selected_indices
+    nselect == 0 && return selected_indices
 
     row_count, col_count = image_size
     cell_cols = min(cells, col_count)
@@ -160,8 +150,18 @@ function _distributed_corner_indices!(
         append!(selected_indices, @view bucket[1:min(per_cell_count, length(bucket))])
     end
 
+    target_count = min(nselect, length(candidate_rows))
+    if length(selected_indices) < target_count
+        for bucket_index in 1:bucket_count
+            bucket = distributed_buckets[bucket_index]
+            remaining_start = min(per_cell_count, length(bucket)) + 1
+            remaining_start <= length(bucket) || continue
+            append!(selected_indices, @view bucket[remaining_start:end])
+        end
+    end
+
     sort!(selected_indices; by = index -> -candidate_strengths[index])
-    length(selected_indices) > nselect && resize!(selected_indices, nselect)
+    length(selected_indices) > target_count && resize!(selected_indices, target_count)
     return selected_indices
 end
 

@@ -1,2 +1,4 @@
 [deps]
 BenchmarkTools = "6e4b80f9-dd63-53aa-95a3-0cdb28fa8baf"
+CornerDetection = "e5d4dd27-6de3-4296-9902-3e2f63024198"
+ImageFiltering = "6a3955dd-da59-5b1f-98d4-e7296123deb5"

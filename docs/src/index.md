@@ -10,7 +10,9 @@ CornerDetection.jl is a Pure Julia port of the R package `image.CornerDetectionH
 
 ```@docs
 Corner
+HarrisWorkspace
 harris_corners
+harris_corners!
 harris_response_map
 ```
 
@@ -28,6 +30,26 @@ autocorrelation smoothing when `sigma_i > 0`.
 Set `sigma_i = 0` to fully disable Gaussian smoothing.
 
 `harris_response_map(image)` returns the intermediate maps used by the detector, including the final `response` matrix.
+It returns independent arrays for inspection and is not the zero-allocation path.
+
+For repeated detections on images of the same size, reuse a workspace and output vector:
+
+```jldoctest workspace
+julia> using CornerDetection
+
+julia> image = zeros(16, 16);
+
+julia> image[5:12, 5:12] .= 255;
+
+julia> workspace = HarrisWorkspace(size(image));
+
+julia> output = Corner{Float64}[];
+
+julia> harris_corners!(output, image, workspace) === output
+true
+```
+
+`gaussian = :fast` uses a low-allocation separable FIR approximation. It is intended for speed and detector-level stability rather than exact numeric equivalence with the R-compatible `:precise` mode.
 
 ## Example
 

@@ -18,9 +18,10 @@ Keyword arguments:
 - `sigma_i = 2.5`: Gaussian integration scale for the autocorrelation matrix.
 - `threshold = 130`: minimum response for candidate corners.
 - `gaussian = :precise`: one of `:precise`, `:fast`, or `:none`.
-  `:none` disables derivative image smoothing; for R compatibility,
-  autocorrelation smoothing still uses `:fast` when `sigma_i > 0`. Set
-  `sigma_i = 0` to fully disable Gaussian smoothing.
+  `:precise` is the R-compatible default. `:fast` uses a low-allocation
+  separable FIR approximation. `:none` disables derivative image smoothing;
+  for R compatibility, autocorrelation smoothing still uses `:fast` when
+  `sigma_i > 0`. Set `sigma_i = 0` to fully disable Gaussian smoothing.
 - `gradient = :central`: `:central`, `:central_difference`, or `:sobel`.
 - `strategy = :all`: `:all`, `:sorted`, `:sort_all`, `:strongest`, `:n`,
   `:distributed`, or `:distributed_n`.
@@ -48,35 +49,128 @@ function harris_corners(
         precision::Symbol = :none,
         cells::Integer = 10
 )
-    _require_nonnegative("sigma_d", sigma_d)
-    _require_nonnegative("sigma_i", sigma_i)
-    nscales >= 1 || throw(ArgumentError("nscales must be at least 1"))
-
-    gaussian_method = _normalize_gaussian_method(gaussian)
-    gradient_method = _normalize_gradient_method(gradient)
-    response_measure = _normalize_response_measure(measure)
-    selection_strategy = _normalize_selection_strategy(strategy)
-    precision_method = _normalize_precision_method(precision)
-
-    return _harris_corners_scale(
-        _float_image(image);
+    parameters = _HarrisParameters(;
         k = k,
         sigma_d = sigma_d,
         sigma_i = sigma_i,
         threshold = threshold,
-        gaussian = gaussian_method,
-        gradient = gradient_method,
-        strategy = selection_strategy,
+        gaussian = gaussian,
+        gradient = gradient,
+        strategy = strategy,
         nselect = nselect,
-        measure = response_measure,
+        measure = measure,
         nscales = nscales,
-        precision = precision_method,
+        precision = precision,
         cells = cells
     )
+    workspace = HarrisWorkspace(size(image); nscales = parameters.nscales)
+    corners = Corner{Float64}[]
+    return _harris_corners!(corners, image, workspace, parameters)
 end
 
 function harris_corners(image::AbstractMatrix{<:Colorant}; kwargs...)
-    return harris_corners(_float_image(image); kwargs...)
+    workspace = HarrisWorkspace(size(image); nscales = Int(get(kwargs, :nscales, 1)))
+    corners = Corner{Float64}[]
+    return harris_corners!(corners, image, workspace; kwargs...)
+end
+
+"""
+    harris_corners!(corners, image, workspace; kwargs...) -> corners
+
+Detect corners into caller-owned `corners` using a reusable `HarrisWorkspace`.
+
+`corners` must be a `Vector{Corner{Float64}}`.
+It is emptied before results are written.
+`workspace` must have been created for the same image size and with at least the requested `nscales`.
+
+Use this method for repeated detections when low allocation is more important than the convenience of allocating a fresh output vector.
+"""
+function harris_corners!(
+        corners::Vector{Corner{Float64}},
+        image::AbstractMatrix{<:Real},
+        workspace::HarrisWorkspace;
+        k::Real = 0.06,
+        sigma_d::Real = 1.0,
+        sigma_i::Real = 2.5,
+        threshold::Real = 130,
+        gaussian::Symbol = :precise,
+        gradient::Symbol = :central,
+        strategy::Symbol = :all,
+        nselect::Integer = 1,
+        measure::Symbol = :harris,
+        nscales::Integer = 1,
+        precision::Symbol = :none,
+        cells::Integer = 10
+)
+    parameters = _HarrisParameters(;
+        k = k,
+        sigma_d = sigma_d,
+        sigma_i = sigma_i,
+        threshold = threshold,
+        gaussian = gaussian,
+        gradient = gradient,
+        strategy = strategy,
+        nselect = nselect,
+        measure = measure,
+        nscales = nscales,
+        precision = precision,
+        cells = cells
+    )
+    return _harris_corners!(corners, image, workspace, parameters)
+end
+
+function harris_corners!(
+        corners::Vector{Corner{Float64}},
+        image::AbstractMatrix{<:Colorant},
+        workspace::HarrisWorkspace;
+        k::Real = 0.06,
+        sigma_d::Real = 1.0,
+        sigma_i::Real = 2.5,
+        threshold::Real = 130,
+        gaussian::Symbol = :precise,
+        gradient::Symbol = :central,
+        strategy::Symbol = :all,
+        nselect::Integer = 1,
+        measure::Symbol = :harris,
+        nscales::Integer = 1,
+        precision::Symbol = :none,
+        cells::Integer = 10
+)
+    return _harris_corners!(
+        corners,
+        image,
+        workspace,
+        _HarrisParameters(;
+            k = k,
+            sigma_d = sigma_d,
+            sigma_i = sigma_i,
+            threshold = threshold,
+            gaussian = gaussian,
+            gradient = gradient,
+            strategy = strategy,
+            nselect = nselect,
+            measure = measure,
+            nscales = nscales,
+            precision = precision,
+            cells = cells
+        )
+    )
+end
+
+function harris_corners!(corners::Vector, image, workspace::HarrisWorkspace; kwargs...)
+    throw(ArgumentError("corners must be Vector{Corner{Float64}}"))
+end
+
+function _harris_corners!(
+        corners::Vector{Corner{Float64}},
+        image::AbstractMatrix,
+        workspace::HarrisWorkspace,
+        parameters::_HarrisParameters
+)
+    _require_workspace(workspace, size(image), parameters.nscales)
+    image_float = _workspace_float_image!(workspace, image)
+    empty!(corners)
+    return _harris_corners_scale!(corners, image_float, workspace, 1, parameters)
 end
 
 """
@@ -90,6 +184,7 @@ Supported keyword arguments are `k`, `sigma_d`, `sigma_i`, `gaussian`, `gradient
 Defaults match `harris_corners` where applicable.
 `gaussian = :none` follows the same autocorrelation smoothing semantics as `harris_corners`.
 `nscales` is validated for consistency, but this debugging helper returns the current-scale maps only.
+Returned maps are independent arrays; this helper is intended for inspection, not as the zero-allocation execution path.
 """
 function harris_response_map(
         image::AbstractMatrix{<:Real};
@@ -129,16 +224,72 @@ function _harris_response_maps(
         gradient::Symbol,
         measure::Symbol
 )
-    smoothed_image = gaussian_filter(image_float, sigma_d, gaussian)
-    row_gradient, col_gradient = image_gradients(smoothed_image, gradient)
-    row_autocorrelation, cross_autocorrelation, col_autocorrelation = autocorrelation_matrix(
-        row_gradient, col_gradient; sigma = sigma_i, gaussian = gaussian)
-    response = corner_response(
+    parameters = _HarrisParameters(;
+        k = k,
+        sigma_d = sigma_d,
+        sigma_i = sigma_i,
+        threshold = 0.0,
+        gaussian = gaussian,
+        gradient = gradient,
+        strategy = :all,
+        nselect = 1,
+        measure = measure,
+        nscales = 1,
+        precision = :none,
+        cells = 1
+    )
+    image_source = _float_image(image_float)
+    smoothed_image = Matrix{Float64}(undef, size(image_source))
+    gaussian_row_buffer = similar(smoothed_image)
+    gaussian_kernel = Float64[]
+    gaussian_row_padding = Float64[]
+    gaussian_col_padding = Float64[]
+    gaussian_filter!(
+        smoothed_image,
+        image_source,
+        parameters.sigma_d,
+        parameters.gaussian,
+        gaussian_row_buffer,
+        gaussian_kernel,
+        gaussian_row_padding,
+        gaussian_col_padding
+    )
+    gradient_source = (parameters.sigma_d <= 0 || parameters.gaussian == :none) ?
+                      image_source :
+                      smoothed_image
+    row_gradient = Matrix{Float64}(undef, size(image_source))
+    col_gradient = Matrix{Float64}(undef, size(image_source))
+    image_gradients!(
+        row_gradient,
+        col_gradient,
+        gradient_source,
+        parameters.gradient
+    )
+    row_autocorrelation = Matrix{Float64}(undef, size(image_source))
+    cross_autocorrelation = Matrix{Float64}(undef, size(image_source))
+    col_autocorrelation = Matrix{Float64}(undef, size(image_source))
+    autocorrelation_matrix!(
+        row_autocorrelation,
+        cross_autocorrelation,
+        col_autocorrelation,
+        row_gradient,
+        col_gradient;
+        sigma = parameters.sigma_i,
+        gaussian = parameters.gaussian,
+        row_buffer = gaussian_row_buffer,
+        kernel_buffer = gaussian_kernel,
+        row_padding = gaussian_row_padding,
+        col_padding = gaussian_col_padding
+    )
+
+    response = Matrix{Float64}(undef, size(image_source))
+    corner_response!(
+        response,
         row_autocorrelation,
         cross_autocorrelation,
         col_autocorrelation;
-        measure = measure,
-        k = k
+        measure = parameters.measure,
+        k = parameters.k
     )
 
     return (;

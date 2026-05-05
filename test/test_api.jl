@@ -32,7 +32,10 @@
     explicit_default_map = harris_response_map(block_image; gaussian = :precise)
     @test default_map.response == explicit_default_map.response
 
+    unsupported_fast = Symbol("fast", "_iir")
     @test_throws ArgumentError harris_corners(block_image; gaussian = :unknown)
+    @test_throws ArgumentError harris_corners(block_image; gaussian = unsupported_fast)
+    @test_throws ArgumentError harris_response_map(block_image; gaussian = unsupported_fast)
     @test_throws ArgumentError harris_corners(block_image; gradient = :unknown)
     @test_throws ArgumentError harris_corners(block_image; measure = :shitomasi)
     @test_throws ArgumentError harris_corners(block_image; strategy = :n_corners)
@@ -40,4 +43,47 @@
     @test harris_corners(block_image; nscales = 2) isa Vector{Corner{Float64}}
     @test_throws ArgumentError harris_corners(block_image; nscales = 0)
     @test_throws ArgumentError harris_corners(block_image; sigma_d = -1.0)
+
+    workspace = HarrisWorkspace(size(block_image); nscales = 2)
+    output_corners = Corner{Float64}[Corner(0.0, 0.0, 0.0)]
+    returned_corners = harris_corners!(output_corners, block_image, workspace)
+    @test returned_corners === output_corners
+    @test output_corners == harris_corners(block_image)
+
+    @test_throws ArgumentError harris_corners!(
+        output_corners,
+        block_image,
+        HarrisWorkspace((size(block_image, 1) + 1, size(block_image, 2))),
+    )
+    @test_throws ArgumentError harris_corners!(
+        output_corners,
+        block_image,
+        HarrisWorkspace(size(block_image));
+        nscales = 2,
+    )
+    @test_throws ArgumentError harris_corners!(
+        Corner{Float32}[],
+        block_image,
+        workspace,
+    )
+
+    mode_cases = (
+        (; gaussian = :fast),
+        (; gaussian = :none, sigma_d = 0.0, sigma_i = 0.0, threshold = 1.0e-6),
+        (; gradient = :sobel),
+        (; measure = :shi_tomasi, threshold = 1.0e-6),
+        (; measure = :harmonic_mean, threshold = 1.0e-6),
+        (; strategy = :sort_all, threshold = 1.0e-6),
+        (; strategy = :n, nselect = 3, threshold = 1.0e-6),
+        (; strategy = :distributed_n, nselect = 3, cells = 2, threshold = 1.0e-6),
+        (; precision = :quadratic, threshold = 1.0e-6),
+        (; precision = :quartic, threshold = 1.0e-6),
+        (; nscales = 2),
+    )
+
+    for kwargs in mode_cases
+        expected_corners = harris_corners(block_image; kwargs...)
+        harris_corners!(output_corners, block_image, workspace; kwargs...)
+        @test output_corners == expected_corners
+    end
 end

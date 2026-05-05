@@ -4,19 +4,43 @@ function local_response_maxima(
         radius::Integer,
     )
     row_count, col_count = size(response)
-    radius = max(1, radius)
-    if row_count <= 2 * radius + 1 || col_count <= 2 * radius + 1
-        return Int[], Int[], Float64[]
-    end
-
-    skip_pixel = falses(row_count, col_count)
-    @inbounds for index in eachindex(response)
-        skip_pixel[index] = response[index] < threshold
-    end
-
     candidate_rows = Int[]
     candidate_cols = Int[]
     candidate_strengths = Float64[]
+    skip_pixel = falses(row_count, col_count)
+    return local_response_maxima!(
+        candidate_rows,
+        candidate_cols,
+        candidate_strengths,
+        skip_pixel,
+        response;
+        threshold = threshold,
+        radius = radius,
+    )
+end
+
+function local_response_maxima!(
+        candidate_rows::Vector{Int},
+        candidate_cols::Vector{Int},
+        candidate_strengths::Vector{Float64},
+        skip_pixel::AbstractMatrix{Bool},
+        response::AbstractMatrix;
+        threshold::Real,
+        radius::Integer,
+    )
+    row_count, col_count = size(response)
+    radius = max(1, radius)
+    empty!(candidate_rows)
+    empty!(candidate_cols)
+    empty!(candidate_strengths)
+    if row_count <= 2 * radius + 1 || col_count <= 2 * radius + 1
+        return candidate_rows, candidate_cols, candidate_strengths
+    end
+
+    _require_same_size(skip_pixel, response)
+    @inbounds for index in eachindex(response)
+        skip_pixel[index] = response[index] < threshold
+    end
 
     @inbounds for row in (radius + 1):(row_count - radius)
         col = radius + 1
@@ -90,4 +114,3 @@ function local_response_maxima(
 
     return candidate_rows, candidate_cols, candidate_strengths
 end
-

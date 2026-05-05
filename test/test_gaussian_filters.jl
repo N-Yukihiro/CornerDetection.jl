@@ -15,7 +15,12 @@
     fast_small = CornerDetection.gaussian_filter(ones(3, 3), 1.0, :fast)
     @test fast_small ≈ ones(3, 3)
 
-    fast_iir = CornerDetection.gaussian_filter(image, 1.0, :fast)
-    @test size(fast_iir) == size(image)
-    @test all(isfinite, fast_iir)
+    fast = CornerDetection.gaussian_filter(image, 1.0, :fast)
+    @test size(fast) == size(image)
+    @test all(isfinite, fast)
+    @test_throws ArgumentError CornerDetection.gaussian_filter(
+        image,
+        1.0,
+        Symbol("fast", "_iir"),
+    )
 end

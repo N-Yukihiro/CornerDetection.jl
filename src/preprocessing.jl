@@ -1,12 +1,59 @@
 using ColorTypes: Colorant, Gray
 import Colors
 
+function _float_image(image::Matrix{Float64})
+    return image
+end
+
 function _float_image(image::AbstractMatrix{<:Real})
     return Float64.(image)
 end
 
 function _float_image(image::AbstractMatrix{<:Colorant})
     return Float64.(Gray.(image)) .* 255
+end
+
+function _float_image!(
+        output::AbstractMatrix{Float64},
+        image::AbstractMatrix{<:Real},
+    )
+    _require_same_size(output, image)
+    @inbounds for index in eachindex(output, image)
+        output[index] = Float64(image[index])
+    end
+    return output
+end
+
+function _float_image!(
+        output::AbstractMatrix{Float64},
+        image::AbstractMatrix{<:Colorant},
+    )
+    _require_same_size(output, image)
+    @inbounds for index in eachindex(output, image)
+        output[index] = Float64(Gray(image[index])) * 255
+    end
+    return output
+end
+
+function _workspace_float_image!(
+        workspace::HarrisWorkspace,
+        image::Matrix{Float64},
+    )
+    _require_workspace(workspace, size(image), 1)
+    return image
+end
+
+function _workspace_float_image!(
+        workspace::HarrisWorkspace,
+        image::AbstractMatrix,
+    )
+    _require_workspace(workspace, size(image), 1)
+    input_image = workspace.input_image[]
+    if size(input_image) != size(image)
+        input_image = Matrix{Float64}(undef, size(image))
+        workspace.input_image[] = input_image
+    end
+    return _float_image!(input_image, image)
 end
 
 function _require_same_size(arrays::AbstractMatrix...)

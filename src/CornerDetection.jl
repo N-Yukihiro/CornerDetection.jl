@@ -1,6 +1,6 @@
 module CornerDetection
 
-export Corner, harris_corners, harris_response_map
+export Corner, HarrisWorkspace, harris_corners, harris_corners!, harris_response_map
 
 include("types.jl")
 include("preprocessing.jl")

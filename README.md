@@ -25,6 +25,16 @@ corners = harris_corners(image; precision = :quartic)
 ```
 
 Use `harris_response_map(image)` to inspect intermediate response maps used by the detector.
+It returns independent arrays for debugging and inspection, not the low-allocation execution path.
+
+For repeated detections on images of the same size, reuse a workspace and output vector:
+
+```julia
+workspace = HarrisWorkspace(size(image))
+output = Corner{Float64}[]
+
+harris_corners!(output, image, workspace)
+```
 
 ## Main Options
 
@@ -33,18 +43,18 @@ Common keyword arguments include:
 - `gaussian`: `:precise`, `:fast`, or `:none`
 - `gradient`: `:central` / `:central_difference` or `:sobel`
 - `measure`: `:harris`, `:shi_tomasi`, or `:harmonic_mean`
-- `strategy`: `:all`, `:sorted` / `:sort_all`, `:strongest` / `:n`, or
-  `:distributed` / `:distributed_n`
+- `strategy`: `:all`, `:sorted` / `:sort_all`, `:strongest` / `:n`, or `:distributed` / `:distributed_n`
 - `precision`: `:none`, `:quadratic`, or `:quartic`
 - `nscales`: number of scales used for scale stability filtering
 
 When `nscales > 1`, the detector keeps only fine-scale corners that have a matching corner at coarser scales.
 For compatibility with the ported R package, the recursive scale check stops and falls back to single-scale detection once either image dimension at the current scale is at most 64 pixels.
 
-For compatibility with the ported R package, `gaussian = :none` disables
-Gaussian smoothing before gradient computation but still applies `:fast`
-autocorrelation smoothing when `sigma_i > 0`.
+For compatibility with the ported R package, `gaussian = :none` disables Gaussian smoothing before gradient computation but still applies `:fast` autocorrelation smoothing when `sigma_i > 0`.
 Set `sigma_i = 0` to fully disable Gaussian smoothing.
+
+`gaussian = :fast` is a low-allocation separable FIR approximation.
+It is intended for speed and detector-level stability rather than exact numeric equivalence with the R-compatible `:precise` mode.
 
 ## Attribution
 
